@@ -2,28 +2,52 @@
   "name": "@your-org/my-library",
   "version": "0.1.0",
   "description": "A minimal TypeScript library published to GitHub Packages.",
+  "type": "module",
   "private": false,
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
   },
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/your-org/npm-publish-kickstarter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/npm-publish-kickstarter/issues"
+  },
+  "homepage": "https://github.com/your-org/npm-publish-kickstarter#readme",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
   "exports": {
     ".": {
-      "import": "./dist/index.js",
-      "require": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
     }
   },
   "files": [
     "dist",
+    "LICENSE",
     "README.md"
   ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build:esm": "tsc -p tsconfig.esm.json",
+    "build:cjs": "tsc -p tsconfig.cjs.json && node scripts/write-cjs-package.mjs",
+    "build": "npm run clean && npm run build:esm && npm run build:cjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "npm run typecheck",
-    "prepublishOnly": "npm run build"
+    "test:types": "tsc -p test/types/tsconfig.json",
+    "test": "npm run typecheck && npm run build && npm run test:types && node --test test/index.test.mjs",
+    "prepack": "npm test",
+    "customize": "fish scripts/new-library.fish"
   },
   "keywords": [
     "typescript",
@@ -32,7 +56,6 @@
   ],
   "license": "MIT",
   "devDependencies": {
-    "@types/node": "^20.14.0",
-    "typescript": "^5.4.5"
+    "typescript": "^7.1.2"
   }
 }

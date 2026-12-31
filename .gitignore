@@ -2,3 +2,8 @@ node_modules/
 dist/
 *.js.map
 /bun.lock
+*.tgz
+npm-debug.log*
+.env
+.env.*
+!.env.example
