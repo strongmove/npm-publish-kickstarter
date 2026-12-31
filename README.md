@@ -1,33 +1,24 @@
 # npm-publish-kickstarter
 
-A minimal TypeScript library starter configured for publishing packages to GitHub Packages.
+A TypeScript library starter configured for publishing dual ESM/CommonJS packages to GitHub Packages and consuming them from Next.js projects.
 
 ## Overview
 
-This repository is intentionally stripped down to the minimum useful structure for a private or public GitHub-hosted npm package. It includes:
+This repository is intentionally small but includes the pieces needed for a reliable GitHub-hosted package:
 
 - a TypeScript entry point
-- a basic build setup
-- GitHub Actions publishing to GitHub Packages
-- a Fish script to scaffold a new package from prompts
+- dual ESM and CommonJS builds with declarations
+- package-entry tests for both module systems
+- GitHub Actions CI on Node.js 20, 22, and 24
+- tag-triggered publishing to GitHub Packages
+- weekly Dependabot updates for npm and GitHub Actions
+- a Fish script that customizes package and repository metadata
 
-## Quick start
+## Requirements
 
-```bash
-npm install
-npm run build
-```
-
-## Publish to GitHub Packages
-
-1. Replace `@your-org` in `.npmrc` and the GitHub Actions workflow with your GitHub owner or organization.
-2. Create a tag like `v0.1.0`.
-3. Push the tag to trigger GitHub Actions.
-4. Ensure the repository has package permissions enabled for GitHub Packages.
-
-```bash
-npm publish
-```
+- Node.js 20.19 or newer
+- npm
+- Fish, for `scripts/new-library.fish`
 
 ## Customize a new library
 
@@ -37,20 +28,50 @@ Run the interactive setup script:
 fish scripts/new-library.fish
 ```
 
-It will ask for:
+It updates:
 
-- GitHub owner or organization
-- package name
-- repository name
-- codename
-- description
-- GitHub token if `GITHUB_TOKEN` or `NODE_AUTH_TOKEN` are not already set
+- the package scope and description
+- repository, bug, and homepage links
+- the npm lockfile root metadata
+- the GitHub Packages workflow scope
+- the license copyright holder
+- the generated README
+- `.npmrc`, without writing a credential
 
-It validates the token against the GitHub API before writing `.npmrc`, deduplicates generated keywords, and updates the package metadata and publishing configuration to match your new library.
+The initializer accepts GitHub owner, package, repository, codename, and description prompts. It never asks for or persists a GitHub token.
+
+## Development
+
+```bash
+npm ci
+npm test
+npm run build
+```
+
+`npm test` type-checks the source, builds both module formats, verifies declarations from ESM and CommonJS consumers, and imports both exported entry points.
+
+## Publish to GitHub Packages
+
+The tag must match the version in `package.json`; for example, version `0.1.0` must use tag `v0.1.0`. Pushing the tag triggers `.github/workflows/publish.yml`.
+
+For local publishing, provide the token through the environment:
+
+```bash
+export NODE_AUTH_TOKEN=your-token
+npm publish
+```
+
+Keep `.npmrc` tokenized as `${NODE_AUTH_TOKEN}`. Do not replace that expression with a real token or commit credentials.
+
+Private GitHub Packages also require consumers to configure the package scope and provide a token with `read:packages` access.
 
 ## Files
 
 - `src/index.ts` — minimal library entry point
+- `test/index.test.mjs` — ESM and CommonJS package-boundary tests
 - `scripts/new-library.fish` — interactive project initializer
-- `.github/workflows/publish.yml` — GitHub Actions publish workflow
-- `.npmrc` — runtime registry configuration for GitHub Packages
+- `LICENSE` — MIT terms included in the package
+- `.github/workflows/ci.yml` — build, test, and package checks
+- `.github/workflows/publish.yml` — version-checked GitHub Packages publishing
+- `.github/dependabot.yml` — weekly dependency and action updates
+- `.npmrc` — tokenized runtime registry configuration
